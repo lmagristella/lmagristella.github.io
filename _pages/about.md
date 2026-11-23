@@ -63,15 +63,15 @@ classes: wide science-page
 		</article>
 		<article class="mini-card">
 			<h3>Teaching</h3>
-			<p>I've taught since my first year as a physics undergrad. It's shaped how I explain my own research just as much as it shaped my students.</p>
+			<p>I've taught since my first year as a physics undergrad. It helped me learn how to water down physical concepts just as much as how to explain my own research to other people.</p>
 		</article>
 		<article class="mini-card">
 			<h3>Storytelling</h3>
 			<p>Tabletop RPGs and narrative design have been a hobby of mine for years. They probably influence how I talk about physics more than I'd like to admit.</p>
 		</article>
 		<article class="mini-card">
-			<h3>Discipline and play</h3>
-			<p>Judo and chess, mostly. Equal parts stress relief and a constant reminder that patience beats brute force.</p>
+			<h3>Sports</h3>
+			<p>Mostly chess and judo but I'm fond of any type of fun activities that includes friends :)</p>
 		</article>
 	</div>
 </section>
