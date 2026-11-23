@@ -46,6 +46,30 @@ header h1 span{color:var(--text)}
 .prof-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(200,169,110,.07)}
 .prof-btn .sub{font-size:8px;color:var(--muted);display:block;margin-top:2px}
 
+/* Source mode (Sérsic vs uploaded image) */
+.mode-row{display:flex;gap:4px;margin-bottom:8px}
+.mode-btn{flex:1;padding:7px 6px;background:transparent;border:1px solid var(--border);color:var(--muted);font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.08em;cursor:pointer;transition:all .15s;text-transform:uppercase}
+.mode-btn:hover:not(:disabled){border-color:var(--accent2);color:var(--accent2)}
+.mode-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(200,169,110,.07)}
+.mode-btn:disabled{opacity:.35;cursor:default}
+.img-row{display:flex;gap:4px;margin-bottom:6px}
+.img-btn{flex:1;padding:7px 9px;background:transparent;border:1px solid var(--border);color:var(--text);font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.04em;cursor:pointer;transition:all .15s;text-align:left}
+.img-btn:hover{border-color:var(--accent2);color:var(--accent2)}
+#bimg-clear{flex:0 0 auto;text-align:center;color:var(--muted)}
+#bimg-clear:hover{border-color:#ff6b6b;color:#ff6b6b}
+#img-name{font-size:9px;color:var(--muted);line-height:1.6;margin-bottom:10px;word-break:break-word}
+#img-name b{color:var(--accent2);font-weight:normal}
+#img-name.err{color:#ff6b6b}
+.preset-row{display:flex;gap:4px;margin-bottom:6px}
+.preset-btn{flex:1;min-width:0;display:flex;align-items:center;gap:6px;padding:4px 5px 4px 4px;background:transparent;border:1px solid var(--border);color:var(--text);font-family:'Space Mono',monospace;font-size:9px;letter-spacing:0;cursor:pointer;transition:all .15s;text-align:left}
+.preset-btn img{width:26px;height:26px;flex-shrink:0;object-fit:cover;background:#000;border-radius:2px}
+.preset-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.preset-btn:hover{border-color:var(--accent2);color:var(--accent2)}
+.preset-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(200,169,110,.07)}
+.image-only{display:none}
+body.mode-image .image-only{display:flex}
+body.mode-image .sersic-only{display:none}
+
 .sl-row{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
 .sl-hdr{display:flex;justify-content:space-between;align-items:center}
 .sl-lbl{color:var(--text);font-size:10px}
@@ -82,6 +106,10 @@ svg.ov{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none
 
 #hint{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:9px;color:var(--muted);pointer-events:none;white-space:nowrap;opacity:.5;z-index:10}
 #hint .hint-short{display:none}
+
+/* Drop target feedback while an image file is dragged over the page */
+#drop-hint{position:absolute;inset:8px;border:1px dashed var(--accent);display:none;align-items:center;justify-content:center;font-size:10px;letter-spacing:.06em;color:var(--accent);background:rgba(7,8,15,.55);pointer-events:none;z-index:20}
+#wrap-src.dropping #drop-hint{display:flex}
 
 footer{padding:5px 20px;border-top:1px solid var(--border);font-size:9px;color:var(--muted);display:flex;justify-content:space-between;font-style:italic;flex-shrink:0;gap:16px}
 footer .legend{display:flex;gap:12px;align-items:center;font-style:normal}
@@ -179,6 +207,11 @@ footer .legend .ddot{width:8px;height:8px;border-radius:50%}
   .sl-val{min-width:62px}
   .prof-btn{padding:11px 11px;font-size:11px}
   .prof-btn .sub{font-size:10px;margin-top:3px}
+  .mode-btn{padding:11px 6px;font-size:11px}
+  .img-btn{padding:12px 11px;font-size:11px}
+  .preset-btn{padding:6px 10px 6px 6px;font-size:11px;gap:9px}
+  .preset-btn img{width:34px;height:34px}
+  #img-name{font-size:11px}
   .ov-row{padding:8px 0;margin-bottom:0}
   .ov-dot{width:13px;height:13px}
   .ov-row span{font-size:12px}
@@ -232,15 +265,40 @@ footer .legend .ddot{width:8px;height:8px;border-radius:50%}
 
   <div>
     <div class="sec-lbl">Source profile</div>
-    <div class="sl-row">
+    <div class="mode-row">
+      <button class="mode-btn active" id="mode-sersic">Sérsic</button>
+      <button class="mode-btn" id="mode-image" disabled>Image</button>
+    </div>
+    <div class="img-row">
+      <button class="img-btn" id="bimg-load">📁 Charger une image…</button>
+      <button class="img-btn" id="bimg-clear" aria-label="Retirer l'image" title="Retirer l'image" hidden>✕</button>
+    </div>
+    <input type="file" id="img-file" accept="image/*" hidden>
+    <div class="preset-row">
+      <button class="preset-btn" data-src="sources/laurent.jpg" data-name="Laurent"
+              title="Portrait de Laurent Magri-Stella">
+        <img src="sources/laurent_thumb.jpg" alt="" loading="lazy"><span>Laurent</span>
+      </button>
+      <!-- Photo: Haltopub, Wikimedia Commons (File:Kouignamann.JPG), public domain; background removed. -->
+      <button class="preset-btn" data-src="sources/kouign-amann.png" data-name="Kouign-amann"
+              title="Kouign-amann détouré — photo Haltopub, Wikimedia Commons (domaine public)">
+        <img src="sources/kouign-amann_thumb.png" alt="" loading="lazy"><span>Kouign-amann</span>
+      </button>
+    </div>
+    <div id="img-name"></div>
+    <div class="sl-row image-only">
+      <div class="sl-hdr"><span class="sl-lbl">Largeur [Mpc]</span><span class="sl-val" id="viw">0.600</span></div>
+      <input type="range" id="siw" min="0.05" max="2.9" step="0.005" value="0.6">
+    </div>
+    <div class="sl-row sersic-only">
       <div class="sl-hdr"><span class="sl-lbl">R_e [Mpc]</span><span class="sl-val" id="vre">0.100</span></div>
       <input type="range" id="sre" min="0.01" max="0.44" step="0.001" value="0.1">
     </div>
-    <div class="sl-row">
+    <div class="sl-row sersic-only">
       <div class="sl-hdr"><span class="sl-lbl">Sérsic n</span><span class="sl-val" id="vn">1.0</span></div>
       <input type="range" id="sn" min="0.5" max="6.0" step="0.1" value="1.0">
     </div>
-    <div class="sl-row">
+    <div class="sl-row sersic-only">
       <div class="sl-hdr"><span class="sl-lbl">Ellipticité</span><span class="sl-val" id="ve">0.30</span></div>
       <input type="range" id="se" min="0" max="0.85" step="0.01" value="0.3">
     </div>
@@ -306,6 +364,7 @@ footer .legend .ddot{width:8px;height:8px;border-radius:50%}
     <div class="cinner" id="wrap-src">
       <canvas id="csrc"></canvas>
       <svg class="ov" id="svg-src"></svg>
+      <div id="drop-hint">Déposer l'image ici</div>
     </div>
   </div>
   <div class="cwrap">
@@ -367,6 +426,7 @@ function fastStride(){
   return PROFILES[activeIdx].n > 800 ? 3 : 2;
 }
 const P={cx:0,cy:0,Re:0.1,ns:1.0,ellip:0.3,pa:30,I0:1.0,
+         mode:'sersic', imgW:0.6,
          showCritTan:true, showCritRad:false,
          showCaustTan:false, showCaustRad:false,
          showRs:true, showMark:true};
@@ -473,6 +533,57 @@ function sersicDirect(cx,cy,Re,ns,ellip,pa_deg,stride){
   return{vals,vmax,n:M};
 }
 
+// Uploaded picture used as the source-plane surface brightness instead of the
+// Sérsic: RGBA bytes premultiplied onto black, so transparent PNG regions lens
+// as darkness rather than as whatever colour sits under alpha 0.
+let IMG=null;   // {data:Uint8ClampedArray, w, h, name}
+const IMG_MAX = COARSE ? 768 : 1024;   // long-side cap in px; phones can't afford more
+
+// Sample the picture on the N×N grid, either directly (source plane) or through
+// the deflection maps (image plane). The picture is centred on (cx,cy), P.imgW
+// Mpc wide with its aspect preserved, rotated by PA; outside it, black.
+function imageOnGrid(direct,stride){
+  const N=PROFILES[activeIdx].n, half=PROFILES[activeIdx].half;
+  const st=stride||1, M=Math.ceil(N/st);
+  const{cx,cy,pa:pa_deg,imgW}=P;
+  const pa=pa_deg*Math.PI/180,cp=Math.cos(pa),sp=Math.sin(pa);
+  const{data:d,w,h}=IMG;
+  const W=imgW, H=imgW*h/w, ppm=w/W;   // px per Mpc, same on both axes
+  const step=2*half/N;
+  // Nearest while a gesture is in flight, bilinear for the settled frame.
+  const bilin=!interacting;
+  const rgb=new Float32Array(M*M*3);
+  for(let jj=0;jj<M;jj++){
+    const j=Math.min(jj*st,N-1);
+    for(let ii=0;ii<M;ii++){
+      const i=Math.min(ii*st,N-1);
+      let bx,by;
+      if(direct){bx=-half+(i+.5)*step;by=-half+(j+.5)*step;}
+      else{bx=beta1[i+j*N];by=beta2[i+j*N];}
+      const dx=(bx-cx)*cp+(by-cy)*sp;
+      const dy=-(bx-cx)*sp+(by-cy)*cp;
+      // continuous pixel coords, v counted downward from the top edge
+      const u=(dx+W/2)*ppm-.5, v=(H/2-dy)*ppm-.5;
+      if(u<-.5||v<-.5||u>w-.5||v>h-.5)continue;   // stays black
+      const o=(ii+jj*M)*3;
+      if(bilin){
+        const u0=Math.floor(u),v0=Math.floor(v),fu=u-u0,fv=v-v0;
+        const ua=Math.max(0,u0),ub=Math.min(w-1,u0+1);
+        const va=Math.max(0,v0),vb=Math.min(h-1,v0+1);
+        const p00=(ua+va*w)*4,p10=(ub+va*w)*4,p01=(ua+vb*w)*4,p11=(ub+vb*w)*4;
+        const w00=(1-fu)*(1-fv),w10=fu*(1-fv),w01=(1-fu)*fv,w11=fu*fv;
+        rgb[o]  =d[p00]  *w00+d[p10]  *w10+d[p01]  *w01+d[p11]  *w11;
+        rgb[o+1]=d[p00+1]*w00+d[p10+1]*w10+d[p01+1]*w01+d[p11+1]*w11;
+        rgb[o+2]=d[p00+2]*w00+d[p10+2]*w10+d[p01+2]*w01+d[p11+2]*w11;
+      }else{
+        const p=(Math.min(w-1,Math.max(0,Math.round(u)))+Math.min(h-1,Math.max(0,Math.round(v)))*w)*4;
+        rgb[o]=d[p];rgb[o+1]=d[p+1];rgb[o+2]=d[p+2];
+      }
+    }
+  }
+  return{rgb,n:M};
+}
+
 // Reusable offscreen tile + ImageData. Reallocating a 1000x1000 canvas on
 // every frame is a real cost on phones -- but the tile is kept PER DESTINATION
 // canvas, not merely per size. render() paints the image plane and the source
@@ -527,15 +638,42 @@ function paintToCanvas(ctx, vals, N, SZ, offX, offY, vmax_ref, I0){
   ctx.drawImage(tile.canvas, offX, offY, SZ, SZ);
 }
 
+// RGB sibling of paintToCanvas: the picture carries its own colours, so I₀ is a
+// plain gain and the Uint8ClampedArray does the clamping.
+function paintRGBToCanvas(ctx, rgb, N, SZ, offX, offY, I0){
+  const W = ctx.canvas.width, H = ctx.canvas.height;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+  const tile=getTile(ctx===ctxI?'img':'src', N);
+  const idata=tile.idata;
+  const pix=idata.data;
+  for(let j=0;j<N;j++){
+    const row=N-1-j;
+    for(let i=0;i<N;i++){
+      const s=(i+j*N)*3, b=(row*N+i)*4;
+      pix[b]=rgb[s]*I0;pix[b+1]=rgb[s+1]*I0;pix[b+2]=rgb[s+2]*I0;pix[b+3]=255;
+    }
+  }
+  tile.ctx.putImageData(idata,0,0);
+  ctx.drawImage(tile.canvas, offX, offY, SZ, SZ);
+}
+
 function render(stride){
   if(!beta1)return;
   const st=stride||1;
   const{cx,cy,Re,ns,ellip,pa,I0}=P;
-  const{vals:lv,vmax:vm1,n:nImg}=sersicOnBeta(cx,cy,Re,ns,ellip,pa,st);
-  const{vals:sv,vmax:vm2,n:nSrc}=sersicDirect(cx,cy,Re,ns,ellip,pa,st);
-  const vmax_ref=Math.max(vm1,vm2,1e-10);
-  paintToCanvas(ctxI, lv, nImg, SZ_img, offI_x, offI_y, vmax_ref, I0);
-  paintToCanvas(ctxS, sv, nSrc, SZ_src, offS_x, offS_y, vmax_ref, I0);
+  if(P.mode==='image' && IMG){
+    const{rgb:lr,n:nImg}=imageOnGrid(false,st);
+    const{rgb:sr,n:nSrc}=imageOnGrid(true,st);
+    paintRGBToCanvas(ctxI, lr, nImg, SZ_img, offI_x, offI_y, I0);
+    paintRGBToCanvas(ctxS, sr, nSrc, SZ_src, offS_x, offS_y, I0);
+  }else{
+    const{vals:lv,vmax:vm1,n:nImg}=sersicOnBeta(cx,cy,Re,ns,ellip,pa,st);
+    const{vals:sv,vmax:vm2,n:nSrc}=sersicDirect(cx,cy,Re,ns,ellip,pa,st);
+    const vmax_ref=Math.max(vm1,vm2,1e-10);
+    paintToCanvas(ctxI, lv, nImg, SZ_img, offI_x, offI_y, vmax_ref, I0);
+    paintToCanvas(ctxS, sv, nSrc, SZ_src, offS_x, offS_y, vmax_ref, I0);
+  }
   drawOverlays();
 }
 
@@ -827,6 +965,7 @@ function setupSliders(){
     ['se','ve',   v=>{P.ellip=+v;return(+v).toFixed(2)}],
     ['spa','vpa', v=>{P.pa=+v;return(+v).toFixed(0)+'°'}],
     ['si0','vi0', v=>{P.I0=+v;return(+v).toFixed(2)+'×'}],
+    ['siw','viw', v=>{P.imgW=+v;return(+v).toFixed(3)}],
   ];
   for(const[id,vid,fn]of sl){
     const el=document.getElementById(id),vel=document.getElementById(vid);
@@ -834,11 +973,12 @@ function setupSliders(){
     ['change','pointerup','touchend'].forEach(ev=>el.addEventListener(ev,endInteract));
   }
   document.getElementById('breset').addEventListener('click',()=>{
-    [['sx',0],['sy',0],['sre',0.1],['sn',1.0],['se',0.3],['spa',30],['si0',1.0]]
+    const pa0 = P.mode==='image' ? 0 : 30;   // pictures reset upright
+    [['sx',0],['sy',0],['sre',0.1],['sn',1.0],['se',0.3],['spa',pa0],['si0',1.0],['siw',0.6]]
       .forEach(([id,v])=>document.getElementById(id).value=v);
-    P.cx=0;P.cy=0;P.Re=0.1;P.ns=1.0;P.ellip=0.3;P.pa=30;P.I0=1.0;
+    P.cx=0;P.cy=0;P.Re=0.1;P.ns=1.0;P.ellip=0.3;P.pa=pa0;P.I0=1.0;P.imgW=0.6;
     [['vx','+0.000'],['vy','+0.000'],['vre','0.100'],['vn','1.0'],
-     ['ve','0.30'],['vpa','30°'],['vi0','1.00×']]
+     ['ve','0.30'],['vpa',pa0+'°'],['vi0','1.00×'],['viw','0.600']]
       .forEach(([id,v])=>document.getElementById(id).textContent=v);
     setSrcCoordText(0,0);
     schedRender();
@@ -939,6 +1079,162 @@ function setupDrag(){
   });
 }
 
+// ---- Source image: file picker + drag & drop ----
+const IMG_HINT="Choisissez un exemple, chargez une image, ou glissez-la sur le plan source.";
+
+// Each load bumps this; a decode that finishes after a newer request was made
+// (slow preset, then a quick drop) is dropped instead of overwriting it.
+let imgLoadSeq=0;
+
+function markPreset(btn){
+  document.querySelectorAll('.preset-btn').forEach(b=>b.classList.toggle('active', b===btn));
+}
+
+function setImgStatus(msg,isErr){
+  const el=document.getElementById('img-name');
+  el.textContent=msg;
+  el.classList.toggle('err',!!isErr);
+}
+
+function setSourceMode(mode){
+  if(mode==='image' && !IMG) mode='sersic';
+  P.mode=mode;
+  document.body.classList.toggle('mode-image', mode==='image');
+  document.getElementById('mode-sersic').classList.toggle('active', mode==='sersic');
+  document.getElementById('mode-image').classList.toggle('active', mode==='image');
+  // A picture has a visible up/down, an ellipse does not: give it the full turn,
+  // and fold the angle back onto [0,180) when returning to the Sérsic.
+  const spa=document.getElementById('spa');
+  spa.max = mode==='image' ? 360 : 180;
+  if(mode!=='image' && P.pa>=180){
+    P.pa=P.pa%180; spa.value=P.pa;
+    document.getElementById('vpa').textContent=P.pa.toFixed(0)+'°';
+  }
+  schedRender();
+}
+
+function setSourceImage(im,name,presetBtn){
+  const s=Math.min(1, IMG_MAX/Math.max(im.naturalWidth, im.naturalHeight));
+  const w=Math.max(1,Math.round(im.naturalWidth*s)), h=Math.max(1,Math.round(im.naturalHeight*s));
+  const c=document.createElement('canvas'); c.width=w; c.height=h;
+  const cx=c.getContext('2d',{willReadFrequently:true});
+  cx.drawImage(im,0,0,w,h);
+  const data=cx.getImageData(0,0,w,h).data;
+  for(let p=0;p<data.length;p+=4){
+    const a=data[p+3];
+    if(a<255){data[p]=data[p]*a/255;data[p+1]=data[p+1]*a/255;data[p+2]=data[p+2]*a/255;}
+  }
+  IMG={data,w,h,name};
+  const el=document.getElementById('img-name');
+  el.classList.remove('err');
+  el.textContent='';
+  const b=document.createElement('b'); b.textContent=name;
+  el.append(b, ` · ${w}×${h} px`);
+  document.getElementById('mode-image').disabled=false;
+  document.getElementById('bimg-clear').hidden=false;
+  markPreset(presetBtn||null);
+  // The Sérsic's 30° tilt makes no sense for a face: a new picture comes in upright.
+  P.pa=0; document.getElementById('spa').value=0;
+  document.getElementById('vpa').textContent='0°';
+  setSourceMode('image');
+  closeSheetOnMobile();
+}
+
+function clearSourceImage(){
+  imgLoadSeq++;
+  IMG=null;
+  markPreset(null);
+  document.getElementById('mode-image').disabled=true;
+  document.getElementById('bimg-clear').hidden=true;
+  document.getElementById('img-file').value='';
+  setImgStatus(IMG_HINT);
+  setSourceMode('sersic');
+}
+
+// Decode through an <img> rather than createImageBitmap: it honours EXIF
+// orientation everywhere, so phone photos come in the right way up.
+function loadImageFile(file){
+  if(!file) return;
+  if(file.type && !file.type.startsWith('image/')){
+    setImgStatus(`« ${file.name} » n'est pas une image`, true); return;
+  }
+  const seq=++imgLoadSeq;
+  const url=URL.createObjectURL(file);
+  const im=new Image();
+  im.onload=()=>{
+    URL.revokeObjectURL(url);
+    if(seq!==imgLoadSeq) return;
+    try{ setSourceImage(im,file.name); }
+    catch(e){ console.error(e); setImgStatus('Impossible de lire cette image', true); }
+  };
+  im.onerror=()=>{
+    URL.revokeObjectURL(url);
+    if(seq!==imgLoadSeq) return;
+    setImgStatus(`Format non supporté par ce navigateur (${file.name})`, true);
+  };
+  im.src=url;
+}
+
+// Bundled example pictures, served next to this page (same origin, so the
+// canvas read-back in setSourceImage is not tainted).
+function loadPreset(btn){
+  const name=btn.dataset.name;
+  const seq=++imgLoadSeq;
+  setImgStatus(`Chargement de ${name}…`);
+  const im=new Image();
+  im.onload=()=>{
+    if(seq!==imgLoadSeq) return;
+    try{ setSourceImage(im,name,btn); }
+    catch(e){ console.error(e); setImgStatus(`Impossible de lire « ${name} »`, true); }
+  };
+  im.onerror=()=>{
+    if(seq!==imgLoadSeq) return;
+    setImgStatus(`Échec du chargement de « ${name} »`, true);
+  };
+  im.src=btn.dataset.src;
+}
+
+function hasFiles(e){
+  const t=e.dataTransfer && e.dataTransfer.types;
+  return !!t && Array.prototype.includes.call(t,'Files');
+}
+
+function setupImageSource(){
+  const fileEl=document.getElementById('img-file');
+  document.getElementById('bimg-load').addEventListener('click',()=>fileEl.click());
+  fileEl.addEventListener('change',()=>loadImageFile(fileEl.files[0]));
+  document.getElementById('bimg-clear').addEventListener('click',clearSourceImage);
+  document.getElementById('mode-sersic').addEventListener('click',()=>setSourceMode('sersic'));
+  document.getElementById('mode-image').addEventListener('click',()=>setSourceMode('image'));
+  document.querySelectorAll('.preset-btn').forEach(btn=>
+    btn.addEventListener('click',()=>loadPreset(btn)));
+  setImgStatus(IMG_HINT);
+
+  // Accept a drop anywhere on the page; the source plane lights up as the target.
+  // dragenter/dragleave fire for every child crossed, hence the depth counter.
+  const wrap=document.getElementById('wrap-src');
+  let depth=0;
+  document.addEventListener('dragenter',e=>{
+    if(!hasFiles(e))return;
+    e.preventDefault(); depth++; wrap.classList.add('dropping');
+  });
+  document.addEventListener('dragover',e=>{
+    if(!hasFiles(e))return;
+    e.preventDefault(); e.dataTransfer.dropEffect='copy';
+  });
+  document.addEventListener('dragleave',e=>{
+    if(!hasFiles(e))return;
+    depth=Math.max(0,depth-1);
+    if(!depth) wrap.classList.remove('dropping');
+  });
+  document.addEventListener('drop',e=>{
+    depth=0; wrap.classList.remove('dropping');
+    if(!hasFiles(e))return;
+    e.preventDefault();
+    loadImageFile(e.dataTransfer.files[0]);
+  });
+}
+
 // ---- Bottom sheet (phones): the sidebar slides up over the canvases ----
 function sheetOpen(v){
   const side=document.getElementById('side');
@@ -967,6 +1263,7 @@ document.addEventListener('keydown',(e)=>{
   if(e.key==='y') document.getElementById('ov-crit-rad').click();
   if(e.key==='c') document.getElementById('ov-caust-tan').click();
   if(e.key==='v') document.getElementById('ov-caust-rad').click();
+  if(e.key==='i' && IMG) setSourceMode(P.mode==='image'?'sersic':'image');
   if(e.key==='Escape') sheetOpen(false);
 });
 
@@ -987,6 +1284,7 @@ async function init(){
   setupOverlays();
   setupDrag();
   setupSheet();
+  setupImageSource();
   await loadProfile(0);
   updateInfo();
   document.getElementById('img-title').firstChild.nodeValue=`Plan image (θ) — ${PROFILES[0].label} `;
