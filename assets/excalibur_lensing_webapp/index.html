@@ -66,8 +66,8 @@ header h1 span{color:var(--text)}
 .preset-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .preset-btn:hover{border-color:var(--accent2);color:var(--accent2)}
 .preset-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(200,169,110,.07)}
-.image-only{display:none}
-body.mode-image .image-only{display:flex}
+/* Specific enough to beat .sl-row's display:flex, which is declared later */
+body:not(.mode-image) .image-only,
 body.mode-image .sersic-only{display:none}
 
 .sl-row{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
